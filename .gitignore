@@ -1,0 +1,49 @@
+
+# Compilação e artefatos do .NET
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Aa]rtifacts/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.cache
+*.sln.docstates
+
+# Visual Studio Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Rider / IntelliJ
+.idea/
+*.sln.iml
+
+# Testes e cobertura
+TestResults/
+[Tt]est[Rr]esult*/
+coverage/
+coverage.*
+
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
+
+# Arquivos temporários
+*.tmp
+*.temp
+*.bak

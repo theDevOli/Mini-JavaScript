@@ -1,0 +1,24 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniLinguagem.Compiler", "src\MiniLinguagem.Compiler\MiniLinguagem.Compiler.csproj", "{8A34F1C1-18AE-4F1A-AD65-0A13A93F6D01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MiniLinguagem.Tests", "tests\MiniLinguagem.Tests\MiniLinguagem.Tests.csproj", "{D96F1C75-0AA4-4C36-AE77-7C4D80F35A02}"
+EndProject
+Global
+    GlobalSection(SolutionConfigurationPlatforms) = preSolution
+        Debug|Any CPU = Debug|Any CPU
+        Release|Any CPU = Release|Any CPU
+    EndGlobalSection
+    GlobalSection(ProjectConfigurationPlatforms) = postSolution
+        {8A34F1C1-18AE-4F1A-AD65-0A13A93F6D01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {8A34F1C1-18AE-4F1A-AD65-0A13A93F6D01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {8A34F1C1-18AE-4F1A-AD65-0A13A93F6D01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {8A34F1C1-18AE-4F1A-AD65-0A13A93F6D01}.Release|Any CPU.Build.0 = Release|Any CPU
+        {D96F1C75-0AA4-4C36-AE77-7C4D80F35A02}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+        {D96F1C75-0AA4-4C36-AE77-7C4D80F35A02}.Debug|Any CPU.Build.0 = Debug|Any CPU
+        {D96F1C75-0AA4-4C36-AE77-7C4D80F35A02}.Release|Any CPU.ActiveCfg = Release|Any CPU
+        {D96F1C75-0AA4-4C36-AE77-7C4D80F35A02}.Release|Any CPU.Build.0 = Release|Any CPU
+    EndGlobalSection
+EndGlobal
