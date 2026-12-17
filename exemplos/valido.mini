@@ -1,0 +1,20 @@
+// Exemplo válido para testar o Scanner e, futuramente, o Parser.
+seja idade = 20;
+variavel nome = "Ana";
+constante PI = 3.14159;
+seja aprovado = verdadeiro;
+
+leia(idade);
+escreva("Nome:", nome, "Idade:", idade);
+
+se (idade >= 18 e aprovado) {
+    escreva("Maior de idade");
+} senao {
+    escreva("Menor de idade");
+}
+
+seja contador = 0;
+enquanto (contador < 3) {
+    escreva(contador);
+    contador = contador + 1;
+}

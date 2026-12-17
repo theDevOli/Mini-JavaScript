@@ -1,0 +1,4 @@
+seja nome = "Ana";
+constante LIMITE;
+escreva("Nome:", nome);
+@
