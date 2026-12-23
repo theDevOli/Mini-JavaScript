@@ -1,4 +1,5 @@
 using MiniLinguagem.Compiler.Lexing;
+using MiniLinguagem.Compiler.Diagnostics;
 using NUnit.Framework;
 
 namespace MiniLinguagem.Tests;
@@ -140,5 +141,29 @@ public class LexerTests
     public void RejectsNewLineInsideString()
     {
         Assert.Throws<LexicalException>(() => Scan("\"linha 1\nlinha 2\""));
+    }
+
+    [TestCase("2nome", "não podem começar com número")]
+    [TestCase("opção", "Identificador inválido: 'opção'")]
+    [TestCase("senão", "A palavra reservada é 'senao'")]
+    public void RejectsInvalidWords(string source, string message)
+    {
+        var error = Assert.Throws<LexicalException>(() => Scan(source));
+        Assert.That(error!.Message, Does.Contain(message));
+    }
+
+    [Test]
+    public void WithDiagnosticsReportsAllErrorsAndKeepsScanning()
+    {
+        var diagnostics = new DiagnosticBag();
+        var tokens = new Lexer("@ a && b\n\"x\\q\" \"aberta\nnão fim", diagnostics).ScanTokens();
+
+        Assert.That(diagnostics.InSourceOrder().Select(d => d.Line), Is.EqualTo(new[] { 1, 1, 2, 2, 3 }));
+        Assert.That(tokens.Select(t => t.Type), Is.EqualTo(new[]
+        {
+            TokenType.Identifier, TokenType.E, TokenType.Identifier,
+            TokenType.String, TokenType.String,
+            TokenType.Nao, TokenType.Identifier, TokenType.EndOfFile
+        }));
     }
 }

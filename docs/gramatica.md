@@ -29,7 +29,7 @@ A linguagem não exige declaração explícita de tipos. Os tipos básicos recon
 
 ## 3. Gramática EBNF
 
-Terminais aparecem entre aspas. `*` significa zero ou mais repetições, `+` uma ou mais, `?` opcional e `|` alternativa.
+Terminais aparecem entre aspas. `{ x }` significa zero ou mais repetições, `[ x ]` opcional, `|` alternativa, `,` sequência e `? ... ?` uma descrição em texto.
 
 ```ebnf
 programa              = { comando } ;
@@ -106,11 +106,17 @@ numero                = digito, { digito },
 
 string                = '"', { caractere_string | sequencia_escape }, '"' ;
 
+caractere_string      = ? qualquer caractere, exceto '"', "\" e quebra de linha ? ;
+
 sequencia_escape      = "\\", ( "\\" | '"' | "n" | "t" ) ;
 
 letra_ou_sublinhado   = letra | "_" ;
 letra                 = "A"…"Z" | "a"…"z" ;
 digito                = "0"…"9" ;
+
+(* Ignorados pelo Scanner, assim como espaços e quebras de linha *)
+comentario_linha      = "//", { ? qualquer caractere, exceto quebra de linha ? } ;
+comentario_bloco      = "/*", { ? qualquer sequência sem "*/" ? }, "*/" ;
 ```
 
 ## 4. Precedência e associatividade
@@ -210,14 +216,26 @@ seja 2nome = "Ana";
 
 Motivo: identificadores não podem começar com número.
 
-## 7. Regras semânticas que serão verificadas posteriormente
+## 7. Regras semânticas
 
-A gramática define a forma dos comandos. Algumas regras dependem de informações sobre as declarações e serão implementadas no analisador semântico:
+A gramática define a forma dos comandos. As regras abaixo dependem do contexto e são verificadas pelo analisador semântico:
 
-1. Uma constante precisa ser inicializada na declaração.
-2. Uma constante não pode receber atribuição depois de declarada.
-3. Uma variável precisa ser declarada antes de ser utilizada (conforme a regra de escopo que o grupo adotar).
-4. Operações precisam respeitar os tipos dos operandos.
-5. A condição de `se` e `enquanto` deverá resultar em valor booleano.
+1. Uma variável precisa ser declarada antes de ser utilizada.
+2. O mesmo nome não pode ser declarado duas vezes no mesmo escopo. Cada bloco `{ }` cria um escopo, tanto para `seja` quanto para `variavel`; um bloco interno pode redeclarar um nome externo.
+3. Uma constante não pode receber novo valor, nem por atribuição nem por `leia`. (A inicialização obrigatória já é garantida pela produção `declaracao_constante`.)
+4. O tipo da variável é inferido do primeiro valor atribuído e não muda depois.
+5. A condição de `se` e `enquanto` deve ser booleana.
+6. Os operandos precisam ter tipos compatíveis:
 
-A regra 1 também está expressa sintaticamente na produção `declaracao_constante`; as demais dependem de análise semântica.
+| Operadores                | Operandos                     | Resultado       |
+| ------------------------- | ----------------------------- | --------------- |
+| `+`                       | dois números ou dois textos   | o mesmo tipo    |
+| `-`, `*`, `/`             | dois números                  | número          |
+| `-` e `+` unários         | número                        | número          |
+| `>`, `<`, `>=`, `<=`      | dois números                  | booleano        |
+| `==`, `!=`                | dois valores do mesmo tipo    | booleano        |
+| `e`, `ou`, `nao`          | booleanos                     | booleano        |
+
+Uma variável declarada sem valor (`seja x;`) tem tipo indefinido até a primeira atribuição. `leia(x)` não define o tipo, porque ele depende do que for digitado; enquanto isso, a variável é aceita em qualquer operação.
+
+Usar uma variável que pode não ter recebido valor e dividir pelo literal zero geram **avisos**, que não impedem a compilação.

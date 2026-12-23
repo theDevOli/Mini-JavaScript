@@ -1,15 +1,19 @@
 using System.Globalization;
 using System.Text;
+using MiniLinguagem.Compiler.Diagnostics;
 
 namespace MiniLinguagem.Compiler.Lexing;
 
 /// <summary>
 /// Converte os caracteres da Mini-Linguagem em português em tokens.
 /// Não executa análise sintática nem semântica.
+/// Sem <see cref="DiagnosticBag"/>, lança <see cref="LexicalException"/> no primeiro erro;
+/// com ele, registra o erro, recupera-se e continua até o fim do arquivo.
 /// </summary>
 public sealed class Lexer
 {
     private readonly string _source;
+    private readonly DiagnosticBag? _diagnostics;
     private readonly List<Token> _tokens = [];
     private int _start;
     private int _current;
@@ -35,8 +39,9 @@ public sealed class Lexer
         ["nao"] = TokenType.Nao
     };
 
-    public Lexer(string source)
+    public Lexer(string source, DiagnosticBag? diagnostics = null)
     {
+        _diagnostics = diagnostics;
         _source = source ?? throw new ArgumentNullException(nameof(source));
     }
 
@@ -47,7 +52,15 @@ public sealed class Lexer
             _start = _current;
             _startLine = _line;
             _startColumn = _column;
-            ScanToken();
+
+            try
+            {
+                ScanToken();
+            }
+            catch (LexicalException ex) when (_diagnostics is not null)
+            {
+                Record(ex);
+            }
         }
 
         _tokens.Add(new Token(TokenType.EndOfFile, string.Empty, _line, _column));
@@ -87,8 +100,13 @@ public sealed class Lexer
                 return;
 
             case '!':
-                if (Match('=')) Add(TokenType.BangEqual);
-                else throw Error("O operador de negação da linguagem é a palavra 'nao'.");
+                if (Match('='))
+                {
+                    Add(TokenType.BangEqual);
+                    return;
+                }
+                Report("O operador de negação da linguagem é a palavra 'nao'.");
+                Add(TokenType.Nao);
                 return;
             case '=':
                 Add(Match('=') ? TokenType.EqualEqual : TokenType.Equal);
@@ -100,9 +118,15 @@ public sealed class Lexer
                 Add(Match('=') ? TokenType.LessEqual : TokenType.Less);
                 return;
             case '&':
-                throw Error("Operador '&' não utilizado. Use a palavra 'e'.");
+                Match('&');
+                Report("Operador '&' não utilizado. Use a palavra 'e'.");
+                Add(TokenType.E);
+                return;
             case '|':
-                throw Error("Operador '|' não utilizado. Use a palavra 'ou'.");
+                Match('|');
+                Report("Operador '|' não utilizado. Use a palavra 'ou'.");
+                Add(TokenType.Ou);
+                return;
             case '"':
                 ScanString();
                 return;
@@ -114,7 +138,7 @@ public sealed class Lexer
             return;
         }
 
-        if (IsIdentifierStart(c))
+        if (IsIdentifierStart(c) || char.IsLetter(c))
         {
             ScanIdentifier();
             return;
@@ -125,14 +149,43 @@ public sealed class Lexer
 
     private void ScanIdentifier()
     {
-        while (IsIdentifierPart(Peek()))
-            Advance();
+        ConsumeWord();
 
         string lexeme = CurrentLexeme();
+        if (!lexeme.All(IsIdentifierPart))
+        {
+            ReportAccentedWord(lexeme);
+            return;
+        }
+
         Add(Keywords.TryGetValue(lexeme, out TokenType type)
             ? type
             : TokenType.Identifier);
     }
+
+    private void ConsumeWord()
+    {
+        while (IsIdentifierPart(Peek()) || char.IsLetter(Peek()))
+            Advance();
+    }
+
+    /// <summary>
+    /// Trata palavras como "senão": informa o erro e segue com a forma sem acento.
+    /// </summary>
+    private void ReportAccentedWord(string word)
+    {
+        string plain = RemoveAccents(word);
+        bool isKeyword = Keywords.TryGetValue(plain, out TokenType type);
+
+        Report(isKeyword
+            ? $"'{word}' não é reconhecido. A palavra reservada é '{plain}', sem acento."
+            : $"Identificador inválido: '{word}'. Use apenas letras sem acento, números e '_'.");
+        Add(isKeyword ? type : TokenType.Identifier);
+    }
+
+    private static string RemoveAccents(string word)
+        => string.Concat(word.Normalize(NormalizationForm.FormD)
+            .Where(c => CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.NonSpacingMark));
 
     private void ScanNumber()
     {
@@ -146,9 +199,17 @@ public sealed class Lexer
                 Advance();
         }
 
+        if (IsIdentifierStart(Peek()) || char.IsLetter(Peek()))
+        {
+            ConsumeWord();
+            Report($"Identificador inválido: '{CurrentLexeme()}'. Identificadores não podem começar com número.");
+            Add(TokenType.Identifier);
+            return;
+        }
+
         string lexeme = CurrentLexeme();
         if (!double.TryParse(lexeme, NumberStyles.AllowDecimalPoint,
-                CultureInfo.InvariantCulture, out _))
+                CultureInfo.InvariantCulture, out double value) || double.IsInfinity(value))
             throw Error($"Número inválido: '{lexeme}'.");
 
         Add(TokenType.Number);
@@ -160,10 +221,14 @@ public sealed class Lexer
 
         while (!IsAtEnd() && Peek() != '"')
         {
-            char c = Advance();
+            if (Peek() == '\n')
+            {
+                Report("Quebra de linha não permitida dentro de string. Faltou fechar as aspas?");
+                Add(TokenType.String, decoded.ToString());
+                return;
+            }
 
-            if (c == '\n')
-                throw Error("Quebra de linha não permitida dentro de string.");
+            char c = Advance();
 
             if (c != '\\')
             {
@@ -171,8 +236,11 @@ public sealed class Lexer
                 continue;
             }
 
-            if (IsAtEnd())
-                throw Error("Sequência de escape incompleta na string.");
+            if (IsAtEnd() || Peek() is '\n' or '\r')
+            {
+                Report("Sequência de escape incompleta na string.");
+                continue;
+            }
 
             char escaped = Advance();
             switch (escaped)
@@ -182,14 +250,16 @@ public sealed class Lexer
                 case 'n': decoded.Append('\n'); break;
                 case 't': decoded.Append('\t'); break;
                 default:
-                    throw Error($"Sequência de escape inválida: '\\{escaped}'.");
+                    Report($"Sequência de escape inválida: '\\{escaped}'.");
+                    break;
             }
         }
 
         if (IsAtEnd())
-            throw Error("Texto não terminado. Esperado '\"'.");
+            Report("Texto não terminado. Esperado '\"'.");
+        else
+            Advance();
 
-        Advance();
         Add(TokenType.String, decoded.ToString());
     }
 
@@ -217,7 +287,10 @@ public sealed class Lexer
     }
 
     private void Add(TokenType type, string? value = null)
-        => _tokens.Add(new Token(type, value ?? CurrentLexeme(), _startLine, _startColumn));
+        => _tokens.Add(new Token(type, value ?? CurrentLexeme(), _startLine, _startColumn)
+        {
+            EndColumn = _column
+        });
 
     private char Advance()
     {
@@ -262,6 +335,19 @@ public sealed class Lexer
 
     private static bool IsIdentifierPart(char c)
         => IsIdentifierStart(c) || IsDigit(c);
+
+    /// <summary>Informa um erro do qual o Scanner consegue se recuperar.</summary>
+    private void Report(string message)
+    {
+        LexicalException error = Error(message);
+        if (_diagnostics is null)
+            throw error;
+
+        Record(error);
+    }
+
+    private void Record(LexicalException error)
+        => _diagnostics!.Report(DiagnosticKind.Lexical, error.Detail, error.Line, error.Column);
 
     private LexicalException Error(string message)
         => new(message, _startLine, _startColumn);
