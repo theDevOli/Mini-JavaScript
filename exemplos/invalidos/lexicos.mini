@@ -1,0 +1,9 @@
+// Vários erros léxicos; todos devem aparecer de uma vez.
+seja preco = 10 @ 2;
+seja 2nome = "Ana";
+seja opção = 1;
+se (preco > 1 && preco < 5) {
+    escreva("Olá);
+} senão {
+    escreva("fim \q");
+}

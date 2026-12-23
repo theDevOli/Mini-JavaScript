@@ -1,0 +1,15 @@
+// Calcula o fatorial de um número lido do teclado.
+seja n = 0;
+escreva("Digite um número:");
+leia(n);
+
+se (n < 0) {
+    escreva("Não existe fatorial de número negativo.");
+} senao {
+    seja resultado = 1;
+    enquanto (n > 1) {
+        resultado = resultado * n;
+        n = n - 1;
+    }
+    escreva("Fatorial:", resultado);
+}

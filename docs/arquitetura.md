@@ -1,0 +1,41 @@
+# Funcionamento do compilador
+
+`MiniCompiler.Compile` executa as etapas em sequência. Todas registram mensagens no mesmo `DiagnosticBag`, por isso uma compilação mostra vários erros de uma vez.
+
+Se houver erro léxico ou sintático, a análise semântica não roda, porque a árvore está incompleta.
+
+## 1. Análise léxica (`Lexing/`)
+
+O `Lexer` lê um caractere por vez e agrupa os caracteres em tokens. `seja x = 10;` vira `Seja`, `Identifier`, `Equal`, `Number`, `Semicolon`. Espaços e comentários são descartados, e cada token guarda linha e coluna.
+
+Ao encontrar um erro, o `Lexer` o registra e continua com o token mais provável. Por exemplo, `senão` gera um erro e segue como `senao`.
+
+## 2. Análise sintática (`Parsing/` e `Ast/`)
+
+O `Parser` é **descendente recursivo**: cada regra da gramática é um método (`ParseIf`, `ParseWhile`, `ParseDeclaration`...).
+
+A precedência vem da ordem das chamadas. `ParseOr` chama `ParseAnd`, que chama `ParseEquality`, e assim por diante até `ParsePrimary`. Quem está mais fundo é agrupado primeiro, então `2 + 3 * 4` vira:
+
+```text
+Binário +
+├── Número 2
+└── Binário *
+    ├── Número 3
+    └── Número 4
+```
+
+**Recuperação de erros:** se só faltou um `;` ou `)`, o `Parser` registra o erro e continua como se ele estivesse lá. Nos outros casos, avança até o início do próximo comando (modo pânico).
+
+**Proteção:** há limites de 200 níveis de aninhamento e 1000 operadores por expressão, para que uma entrada absurda gere uma mensagem, não um estouro de pilha.
+
+## 3. Análise semântica (`Semantics/`)
+
+O `SemanticAnalyzer` percorre a AST com o padrão **Visitor**. Visitar uma expressão devolve o seu tipo: em `1 + "a"`, os lados devolvem número e texto, e o `+` acusa o erro.
+
+A `SymbolTable` é uma **pilha de escopos**. Um bloco `{ }` empilha um escopo e o desempilha no fim; a busca vai do escopo mais interno para o mais externo.
+
+Como a linguagem não tem tipos explícitos, o tipo da variável é **inferido** do primeiro valor. A tabela completa de regras está em [gramatica.md](gramatica.md#7-regras-semânticas).
+
+## 4. Testes
+
+Há um arquivo de testes por etapa e `MiniCompilerTests` para o conjunto. Os programas de `exemplos` também são testados: os válidos precisam ser aceitos e os inválidos precisam ter cada erro apontado na linha certa. Outro teste compila 20 mil programas aleatórios para garantir que o compilador nunca quebra.

@@ -1,0 +1,15 @@
+// Vários erros sintáticos; todos devem aparecer de uma vez.
+seja idade = 20
+constante LIMITE;
+seja total = 10 + ;
+se (idade >= 18 {
+    escreva("Maior";
+}
+enquanto (idade > ) {
+    idade = idade - 1;
+}
+for (i = 0; i < 3; i = i + 1) {
+    escreva("x");
+}
+senao {
+    escreva("sem se");

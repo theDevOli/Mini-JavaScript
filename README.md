@@ -1,6 +1,6 @@
 # Mini-Linguagem em Português
 
-Compilador acadêmico implementado em C#/.NET 10.0 A linguagem fonte é um subconjunto imperativo inspirado na estrutura do JavaScript, mas com palavras reservadas e comandos em português.
+Compilador acadêmico implementado em C#/.NET 10.0. A linguagem fonte é um subconjunto imperativo inspirado na estrutura do JavaScript, mas com palavras reservadas e comandos em português.
 
 ## Decisões da linguagem
 
@@ -17,9 +17,20 @@ Compilador acadêmico implementado em C#/.NET 10.0 A linguagem fonte é um subco
 | Operadores lógicos      | `e`, `ou`, `nao`                         |
 | Comentários             | `// ...` e `/* ... */`                   |
 
-`seja` e `variavel` declaram variáveis mutáveis. `constante` exige inicialização e não pode receber nova atribuição; essa última regra será verificada na análise semântica, não no Scanner.
+`seja` e `variavel` declaram variáveis mutáveis. `constante` exige inicialização e não pode receber nova atribuição; essa última regra é verificada na análise semântica, não no Scanner.
 
 Não há declaração de funções pelo usuário, arrays, matrizes, classes, structs ou ponteiros. Não há tipos explícitos obrigatórios.
+
+## Etapas do compilador
+
+```text
+código-fonte → Lexer → tokens → Parser → AST → SemanticAnalyzer → tabela de símbolos e erros
+```
+
+A geração de código intermediário é a próxima etapa do projeto.
+
+- Gramática EBNF, precedência e regras semânticas: [docs/gramatica.md](docs/gramatica.md)
+- Funcionamento de cada etapa: [docs/arquitetura.md](docs/arquitetura.md)
 
 ## Requisitos
 
@@ -28,16 +39,34 @@ Não há declaração de funções pelo usuário, arrays, matrizes, classes, str
 ## Executar
 
 ```bash
-dotnet run --project src/MiniLinguagem.Compiler < exemplos/valido.mini
+dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini
 ```
 
-Ou executar interativamente:
+Sem opções, o programa mostra tokens, AST e tabela de símbolos. Para ver só algumas etapas:
 
 ```bash
-dotnet run --project src/MiniLinguagem.Compiler
+dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini --ast --simbolos
 ```
 
-Digite o código e finalize a entrada com EOF (Ctrl+D no Linux/macOS).
+| Opção        | Mostra                                 |
+| ------------ | -------------------------------------- |
+| `--tokens`   | tokens do analisador léxico            |
+| `--ast`      | árvore sintática abstrata              |
+| `--simbolos` | tabela de símbolos com tipos e escopos |
+| `--ajuda`    | instruções de uso                      |
+
+Sem arquivo, o código é lido do teclado; finalize com Ctrl+Z e Enter (Windows) ou Ctrl+D (Linux/macOS).
+
+O compilador verifica o programa, mas não o executa.
+
+Os erros são mostrados todos de uma vez, com linha e coluna:
+
+```text
+Erro sintático na linha 2, coluna 16: Faltou ';' no fim da declaração.
+Erro semântico na linha 5, coluna 15: Tipos incompatíveis: '+' exige dois números ou dois textos, mas recebeu número e texto.
+```
+
+O código de saída é `0` em caso de sucesso, `1` se houver erros no programa e `2` se os argumentos forem inválidos.
 
 ## Testes
 
@@ -47,22 +76,26 @@ Na raiz do projeto:
 dotnet test
 ```
 
-Os testes NUnit verificam palavras reservadas, identificadores, números, strings, operadores, pontuação, comentários, posição dos tokens e erros léxicos.
+Os testes NUnit cobrem casos de sucesso e de falha de cada etapa, além dos programas da pasta `exemplos`.
 
 ## Estrutura
 
 ```text
 MiniLinguagem/
-├── docs/gramatica.md
-├── exemplos/valido.mini
-├── exemplos/invalido.mini
+├── docs/
+│   ├── gramatica.md
+│   └── arquitetura.md
+├── exemplos/
+│   ├── valido.mini, invalido.mini
+│   ├── validos/                  programas corretos
+│   └── invalidos/                erros léxicos, sintáticos e semânticos
 ├── src/MiniLinguagem.Compiler/
-│   ├── Lexing/
-│   │   ├── Lexer.cs
-│   │   ├── Token.cs
-│   │   ├── TokenType.cs
-│   │   └── LexicalException.cs
-│   └── Program.cs
-└── tests/MiniLinguagem.Tests/
-    └── LexerTests.cs
+│   ├── Lexing/                   caracteres → tokens
+│   ├── Parsing/                  tokens → AST
+│   ├── Ast/                      nós da árvore e impressão
+│   ├── Semantics/                tipos, escopos e tabela de símbolos
+│   ├── Diagnostics/              mensagens de erro e avisos
+│   ├── MiniCompiler.cs           encadeia as etapas
+│   └── Program.cs                linha de comando
+└── tests/MiniLinguagem.Tests/    testes de cada etapa
 ```

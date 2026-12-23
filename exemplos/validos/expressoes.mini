@@ -1,0 +1,12 @@
+// Precedência, parênteses, operadores lógicos e textos.
+seja a = 2;
+seja b = 3;
+seja c = 4;
+seja x = a + b * c;
+x = (a + b) * c;
+x = -a - b - c;
+
+seja dentro = x > 0 e x < 10 ou nao (x == 20);
+seja saudacao = "Olá, " + "mundo";
+escreva(x, dentro, saudacao, "aspas: \" e tab:\t.");
+escreva();

@@ -1,4 +1,4 @@
-// Exemplo válido para testar o Scanner e, futuramente, o Parser.
+// Exemplo válido que passa por todas as etapas do compilador.
 seja idade = 20;
 variavel nome = "Ana";
 constante PI = 3.14159;

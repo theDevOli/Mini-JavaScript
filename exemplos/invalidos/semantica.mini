@@ -1,0 +1,18 @@
+// Vários erros semânticos; todos devem aparecer de uma vez.
+seja idade = 20;
+seja nome = "Ana";
+constante PI = 3.14;
+escreva(idade + nome);
+idade = "vinte";
+escreva(altura);
+PI = 3;
+leia(PI);
+seja nome = "Bia";
+se (idade) {
+    escreva(nome * 2);
+}
+enquanto (idade > 0 e nao nome) {
+    seja local = 1;
+    idade = idade - local;
+}
+escreva(local);

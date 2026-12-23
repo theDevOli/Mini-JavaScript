@@ -1,0 +1,25 @@
+/* Média de três notas, com
+   senao se encadeado. */
+constante MINIMA = 7;
+seja soma = 0;
+seja contador = 0;
+seja nota = 0.0;
+
+enquanto (contador < 3) {
+    leia(nota);
+    se (nota >= 0 e nota <= 10) {
+        soma = soma + nota;
+        contador = contador + 1;
+    } senao {
+        escreva("Nota inválida:", nota);
+    }
+}
+
+variavel media = soma / 3;
+se (media >= MINIMA) {
+    escreva("Aprovado com", media);
+} senao se (media >= 4) {
+    escreva("Recuperação com", media);
+} senao {
+    escreva("Reprovado com", media);
+}

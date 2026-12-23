@@ -1,0 +1,12 @@
+// Um bloco pode redeclarar um nome externo.
+seja x = 1;
+{
+    seja x = "interno";
+    escreva(x);
+}
+escreva(x);
+
+// O tipo é inferido na primeira atribuição.
+variavel y;
+y = 10;
+escreva(y + x);
