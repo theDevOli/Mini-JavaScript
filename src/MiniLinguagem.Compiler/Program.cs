@@ -1,6 +1,7 @@
 using System.Text;
 using MiniLinguagem.Compiler;
 using MiniLinguagem.Compiler.Ast;
+using MiniLinguagem.Compiler.CodeGeneration;
 using MiniLinguagem.Compiler.Diagnostics;
 using MiniLinguagem.Compiler.Lexing;
 using MiniLinguagem.Compiler.Semantics;
@@ -16,10 +17,11 @@ const string Usage = """
       --tokens     tokens do analisador léxico
       --ast        árvore sintática abstrata
       --simbolos   tabela de símbolos
+      --codigo     código de três endereços
       --ajuda      mostra esta mensagem
     """;
 
-string[] stages = ["--tokens", "--ast", "--simbolos"];
+string[] stages = ["--tokens", "--ast", "--simbolos", "--codigo"];
 Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
 if (args.Contains("--ajuda"))
@@ -54,6 +56,8 @@ if (Shows("--ast") && result.Program is not null)
     PrintSection("ÁRVORE SINTÁTICA ABSTRATA", [AstPrinter.Print(result.Program).TrimEnd()]);
 if (Shows("--simbolos") && result.Model is not null)
     PrintSection("TABELA DE SÍMBOLOS", result.Model.Symbols);
+if (Shows("--codigo") && result.Code is not null)
+    PrintSection("CÓDIGO DE TRÊS ENDEREÇOS", CodePrinter.Lines(result.Code));
 
 foreach (Diagnostic diagnostic in result.Diagnostics)
     Console.Error.WriteLine(diagnostic);

@@ -24,10 +24,15 @@ Não há declaração de funções pelo usuário, arrays, matrizes, classes, str
 ## Etapas do compilador
 
 ```text
-código-fonte → Lexer → tokens → Parser → AST → SemanticAnalyzer → tabela de símbolos e erros
+código-fonte → Lexer → tokens → Parser → AST → SemanticAnalyzer → CodeGenerator → código de três endereços
 ```
 
-A geração de código intermediário é a próxima etapa do projeto.
+Por exemplo, `x = a + b * c;` se torna:
+
+```text
+t1 = b * c
+x = a + t1
+```
 
 - Gramática EBNF, precedência e regras semânticas: [docs/gramatica.md](docs/gramatica.md)
 - Funcionamento de cada etapa: [docs/arquitetura.md](docs/arquitetura.md)
@@ -42,7 +47,7 @@ A geração de código intermediário é a próxima etapa do projeto.
 dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini
 ```
 
-Sem opções, o programa mostra tokens, AST e tabela de símbolos. Para ver só algumas etapas:
+Sem opções, o programa mostra tokens, AST, tabela de símbolos e código intermediário. Para ver só algumas etapas:
 
 ```bash
 dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini --ast --simbolos
@@ -53,6 +58,7 @@ dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini --ast --
 | `--tokens`   | tokens do analisador léxico            |
 | `--ast`      | árvore sintática abstrata              |
 | `--simbolos` | tabela de símbolos com tipos e escopos |
+| `--codigo`   | código de três endereços               |
 | `--ajuda`    | instruções de uso                      |
 
 Sem arquivo, o código é lido do teclado; finalize com Ctrl+Z e Enter (Windows) ou Ctrl+D (Linux/macOS).
@@ -94,6 +100,7 @@ MiniLinguagem/
 │   ├── Parsing/                  tokens → AST
 │   ├── Ast/                      nós da árvore e impressão
 │   ├── Semantics/                tipos, escopos e tabela de símbolos
+│   ├── CodeGeneration/           AST → código de três endereços
 │   ├── Diagnostics/              mensagens de erro e avisos
 │   ├── MiniCompiler.cs           encadeia as etapas
 │   └── Program.cs                linha de comando

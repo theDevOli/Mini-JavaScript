@@ -58,6 +58,39 @@ escreva(x);   // aviso: 'x' pode estar sendo usada antes de receber um valor
 
 **Sem erros em cascata:** uma expressão com erro recebe o tipo indefinido, aceito em qualquer operação. Assim, um engano não provoca outros erros falsos no resto do comando.
 
-## 4. Testes
+## 4. Geração de código intermediário (`CodeGeneration/`)
+
+O `CodeGenerator` percorre a AST com o mesmo padrão **Visitor** e produz **código de três endereços**: uma lista linear em que cada instrução faz no máximo uma operação. Ele só roda se não houver erros; avisos não o impedem.
+
+| Instrução             | Significado                                         |
+| --------------------- | --------------------------------------------------- |
+| `x = y`               | cópia                                               |
+| `x = y op z`          | operação binária                                    |
+| `x = -y`, `x = nao y` | operação unária                                     |
+| `L1:`                 | rótulo                                              |
+| `goto L1`             | desvio incondicional                                |
+| `ifFalse x goto L1`   | desvia se `x` for falso                             |
+| `leia x`              | entrada                                             |
+| `param x`             | passa um argumento para o próximo `escreva`         |
+| `escreva n`           | escreve os últimos `n` argumentos                   |
+
+**Expressões:** visitar uma expressão gera primeiro o código das partes e devolve a última operação, sem destino. Se ela está dentro de outra expressão, vai para um temporário (`t1`, `t2`...); se é o valor de uma atribuição, vai direto para a variável. Por isso `x = a + b * c` usa um temporário só.
+
+**Controle de fluxo:** `se` e `enquanto` viram rótulos e desvios.
+
+```text
+enquanto (x < 3) {          L1:
+    x = x + 1;                  t1 = x < 3
+}                               ifFalse t1 goto L2
+                                x = x + 1
+                                goto L1
+                            L2:
+```
+
+**Nomes:** blocos deixam de existir nesta etapa. Uma segunda variável `x`, de outro escopo, aparece como `x#2`, o nome único dado pela tabela de símbolos. Os temporários pulam nomes já usados no programa, como uma variável chamada `t1`.
+
+**`e` e `ou`:** os dois lados são sempre calculados. Como as expressões da linguagem não têm efeitos colaterais, o resultado é o mesmo de uma avaliação em curto-circuito.
+
+## 5. Testes
 
 Há um arquivo de testes por etapa e `MiniCompilerTests` para o conjunto. Os programas de `exemplos` também são testados: os válidos precisam ser aceitos e os inválidos precisam ter cada erro apontado na linha certa. Outro teste compila 20 mil programas aleatórios para garantir que o compilador nunca quebra.
