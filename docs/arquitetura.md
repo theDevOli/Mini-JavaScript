@@ -26,6 +26,16 @@ Binário +
 
 **Recuperação de erros:** se só faltou um `;` ou `)`, o `Parser` registra o erro e continua como se ele estivesse lá. Nos outros casos, avança até o início do próximo comando (modo pânico).
 
+**Mensagens:** o erro aponta para onde está o engano, não para onde o `Parser` percebeu. Um `;` esquecido ou uma expressão incompleta no fim da linha são indicados nessa linha, e não na seguinte. Enganos comuns têm mensagem própria:
+
+| Código             | Mensagem                                                             |
+| ------------------ | -------------------------------------------------------------------- |
+| `seja x = 10`      | Faltou ';' no fim da declaração.                                     |
+| `constante X;`     | A constante 'X' precisa receber um valor na declaração.              |
+| `seja se = 1;`     | 'se' é uma palavra reservada e não pode ser usada como nome.         |
+| `se (x = 1) { }`   | '=' atribui um valor. Para comparar, use '=='.                       |
+| `for (...) { }`    | 'for' não é um comando da linguagem.                                 |
+
 **Proteção:** há limites de 200 níveis de aninhamento e 1000 operadores por expressão, para que uma entrada absurda gere uma mensagem, não um estouro de pilha.
 
 ## 3. Análise semântica (`Semantics/`)
