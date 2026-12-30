@@ -89,8 +89,19 @@ enquanto (x < 3) {          L1:
 
 **Nomes:** blocos deixam de existir nesta etapa. Uma segunda variável `x`, de outro escopo, aparece como `x#2`, o nome único dado pela tabela de símbolos. Os temporários pulam nomes já usados no programa, como uma variável chamada `t1`.
 
-**`e` e `ou`:** os dois lados são sempre calculados. Como as expressões da linguagem não têm efeitos colaterais, o resultado é o mesmo de uma avaliação em curto-circuito.
+**`e` e `ou`:** os dois lados são sempre calculados. Como as expressões da linguagem não têm efeitos colaterais, o resultado é o mesmo de uma avaliação em curto-circuito, exceto se o lado direito causar um erro de execução.
 
-## 5. Testes
+## 5. Execução (`Execution/`), opcional
+
+Com `--executar`, o `Interpreter` executa o código de três endereços. Ele não faz parte do escopo obrigatório: serve para demonstrar que o código gerado está correto.
+
+Ele guarda a posição da próxima instrução e uma memória com o valor de cada variável e temporário. `goto` e `ifFalse` só mudam essa posição para a do rótulo.
+
+- `leia` converte o que foi digitado para o tipo da variável e pede de novo se não servir. Se o tipo é indefinido, usa o que o valor parecer.
+- `escreva` separa os argumentos com um espaço, como o `console.log`.
+- Dividir por zero resulta em `infinito`, como no JavaScript (`0 / 0` resulta em `indefinido`).
+- Um erro que só aparece com o valor digitado, como somar um texto a um número, interrompe a execução com uma mensagem.
+
+## 6. Testes
 
 Há um arquivo de testes por etapa e `MiniCompilerTests` para o conjunto. Os programas de `exemplos` também são testados: os válidos precisam ser aceitos e os inválidos precisam ter cada erro apontado na linha certa. Outro teste compila 20 mil programas aleatórios para garantir que o compilador nunca quebra.

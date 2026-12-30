@@ -59,11 +59,16 @@ dotnet run --project src/MiniLinguagem.Compiler -- exemplos/valido.mini --ast --
 | `--ast`      | árvore sintática abstrata              |
 | `--simbolos` | tabela de símbolos com tipos e escopos |
 | `--codigo`   | código de três endereços               |
+| `--executar` | executa o programa, pedindo os valores de `leia` |
 | `--ajuda`    | instruções de uso                      |
 
 Sem arquivo, o código é lido do teclado; finalize com Ctrl+Z e Enter (Windows) ou Ctrl+D (Linux/macOS).
 
-O compilador verifica o programa, mas não o executa.
+Sem `--executar`, o compilador só verifica e traduz o programa. Para executá-lo:
+
+```bash
+dotnet run --project src/MiniLinguagem.Compiler -- exemplos/validos/fatorial.mini --executar
+```
 
 Os erros são mostrados todos de uma vez, com linha e coluna:
 
@@ -72,7 +77,7 @@ Erro sintático na linha 2, coluna 16: Faltou ';' no fim da declaração.
 Erro semântico na linha 5, coluna 15: Tipos incompatíveis: '+' exige dois números ou dois textos, mas recebeu número e texto.
 ```
 
-O código de saída é `0` em caso de sucesso, `1` se houver erros no programa e `2` se os argumentos forem inválidos.
+O código de saída é `0` em caso de sucesso, `1` se houver erros no programa `2` se os argumentos forem inválidos e `3` se houver erro durante a execução.
 
 ## Testes
 
@@ -101,6 +106,7 @@ MiniLinguagem/
 │   ├── Ast/                      nós da árvore e impressão
 │   ├── Semantics/                tipos, escopos e tabela de símbolos
 │   ├── CodeGeneration/           AST → código de três endereços
+│   ├── Execution/                executa o código de três endereços
 │   ├── Diagnostics/              mensagens de erro e avisos
 │   ├── MiniCompiler.cs           encadeia as etapas
 │   └── Program.cs                linha de comando

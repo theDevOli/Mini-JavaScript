@@ -3,11 +3,14 @@ using MiniLinguagem.Compiler;
 using MiniLinguagem.Compiler.Ast;
 using MiniLinguagem.Compiler.CodeGeneration;
 using MiniLinguagem.Compiler.Diagnostics;
+using MiniLinguagem.Compiler.Execution;
 using MiniLinguagem.Compiler.Lexing;
 using MiniLinguagem.Compiler.Semantics;
 
 const int CompilationFailed = 1;
 const int InvalidUsage = 2;
+const int ExecutionFailed = 3;
+const string ExecuteOption = "--executar";
 const string Usage = """
     Uso: MiniLinguagem.Compiler [arquivo.mini] [opções]
 
@@ -18,6 +21,7 @@ const string Usage = """
       --ast        árvore sintática abstrata
       --simbolos   tabela de símbolos
       --codigo     código de três endereços
+      --executar   executa o programa (exige um arquivo)
       --ajuda      mostra esta mensagem
     """;
 
@@ -33,10 +37,13 @@ if (args.Contains("--ajuda"))
 string[] options = args.Where(a => a.StartsWith("--")).ToArray();
 string[] files = args.Except(options).ToArray();
 
-if (options.Except(stages).FirstOrDefault() is { } unknown)
+if (options.Except([.. stages, ExecuteOption]).FirstOrDefault() is { } unknown)
     return Fail($"Opção desconhecida: '{unknown}'.\n\n{Usage}");
 if (files.Length > 1)
     return Fail($"Informe apenas um arquivo.\n\n{Usage}");
+// Sem arquivo, a entrada padrão contém o código e não sobra entrada para o 'leia'.
+if (options.Contains(ExecuteOption) && files.Length == 0)
+    return Fail($"A opção {ExecuteOption} exige um arquivo.\n\n{Usage}");
 
 string source;
 try
@@ -66,9 +73,26 @@ int errorCount = result.Diagnostics.Count(d => d.IsError);
 Console.Error.WriteLine(result.Success
     ? "Compilação concluída sem erros."
     : $"Compilação interrompida: {errorCount} erro(s) encontrado(s).");
-return result.Success ? 0 : CompilationFailed;
+if (!result.Success)
+    return CompilationFailed;
+
+return options.Contains(ExecuteOption) ? Execute(result) : 0;
 
 bool Shows(string stage) => options.Length == 0 || options.Contains(stage);
+
+static int Execute(CompilationResult result)
+{
+    try
+    {
+        new Interpreter(result.Code!, result.Model!, Console.In, Console.Out).Run();
+        return 0;
+    }
+    catch (ExecutionException ex)
+    {
+        Console.Error.WriteLine($"Erro de execução: {ex.Message}");
+        return ExecutionFailed;
+    }
+}
 
 static void PrintSection(string title, IEnumerable<object> lines)
 {
