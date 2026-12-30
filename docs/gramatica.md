@@ -238,4 +238,4 @@ A gramática define a forma dos comandos. As regras abaixo dependem do contexto 
 
 Uma variável declarada sem valor (`seja x;`) tem tipo indefinido até a primeira atribuição. `leia(x)` não define o tipo, porque ele depende do que for digitado; enquanto isso, a variável é aceita em qualquer operação.
 
-Usar uma variável que pode não ter recebido valor e dividir pelo literal zero geram **avisos**, que não impedem a compilação.
+Usar uma variável que pode não ter recebido valor (por exemplo, atribuída só dentro de um `se` sem `senao` ou de um `enquanto`) e dividir pelo literal zero geram **avisos**, que não impedem a compilação.

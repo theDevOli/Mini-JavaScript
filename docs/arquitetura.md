@@ -46,6 +46,18 @@ A `SymbolTable` é uma **pilha de escopos**. Um bloco `{ }` empilha um escopo e 
 
 Como a linguagem não tem tipos explícitos, o tipo da variável é **inferido** do primeiro valor. A tabela completa de regras está em [gramatica.md](gramatica.md#7-regras-semânticas).
 
+**Escopo:** um nome não encontrado gera erro. Se a variável existe, mas em um bloco já fechado ou mais abaixo no programa, a mensagem diz em que linha ela foi declarada.
+
+**Variáveis sem valor:** o analisador guarda o conjunto de variáveis que **com certeza** já receberam valor. Depois de um `se`, ficam só as atribuídas nos dois ramos; depois de um `enquanto`, as que já tinham valor antes dele, porque o corpo pode não executar. Usar uma variável fora desse conjunto gera um aviso:
+
+```javascript
+seja x;
+se (condicao) { x = 1; }
+escreva(x);   // aviso: 'x' pode estar sendo usada antes de receber um valor
+```
+
+**Sem erros em cascata:** uma expressão com erro recebe o tipo indefinido, aceito em qualquer operação. Assim, um engano não provoca outros erros falsos no resto do comando.
+
 ## 4. Testes
 
 Há um arquivo de testes por etapa e `MiniCompilerTests` para o conjunto. Os programas de `exemplos` também são testados: os válidos precisam ser aceitos e os inválidos precisam ter cada erro apontado na linha certa. Outro teste compila 20 mil programas aleatórios para garantir que o compilador nunca quebra.

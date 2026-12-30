@@ -30,6 +30,9 @@ public sealed class SymbolTable
         return null;
     }
 
+    /// <summary>Última declaração do nome, mesmo que o escopo dela já tenha sido fechado.</summary>
+    public Symbol? FindLastDeclared(string name) => _all.FindLast(s => s.Name == name);
+
     public Symbol Declare(Token name, bool isConstant)
     {
         int count = _declarationsByName.GetValueOrDefault(name.Lexeme) + 1;

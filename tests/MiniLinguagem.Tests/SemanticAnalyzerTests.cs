@@ -33,6 +33,8 @@ public class SemanticAnalyzerTests
     [TestCase("leia(x);", "Variável não declarada: 'x'")]
     [TestCase("seja x = x + 1;", "Variável não declarada: 'x'")]
     [TestCase("{ seja x = 1; } escreva(x);", "Variável não declarada: 'x'")]
+    [TestCase("{ seja x = 1; }\nescreva(x);", "A declaração da linha 1 só vale dentro do bloco")]
+    [TestCase("escreva(x);\nseja x = 1;", "Ela só é declarada depois, na linha 2")]
     [TestCase("seja x = 1; variavel x = 2;", "já foi declarada")]
     [TestCase("constante X = 1; X = 2;", "constante 'X' não pode receber")]
     [TestCase("constante X = 1; leia(X);", "constante 'X' não pode receber")]
@@ -80,6 +82,54 @@ public class SemanticAnalyzerTests
         var result = MiniCompiler.Compile(source);
         Assert.That(result.Success, Is.True);
         Assert.That(result.Diagnostics.Single().ToString(), Does.StartWith("Aviso").And.Contain(message));
+    }
+
+    [TestCase("se (c) { x = 1; }")]
+    [TestCase("se (c) { x = 1; } senao { }")]
+    [TestCase("se (c) { } senao { x = 1; }")]
+    [TestCase("se (c) { x = 1; } senao se (c) { x = 2; }")]
+    [TestCase("enquanto (c) { x = 1; c = falso; }")]
+    [TestCase("se (c) { leia(x); }")]
+    public void WarnsWhenValueIsNotGuaranteed(string command)
+    {
+        var result = MiniCompiler.Compile($"seja c = verdadeiro; seja x; {command} escreva(x);");
+        Assert.That(result.Success, Is.True);
+        Assert.That(result.Diagnostics.Single().Message, Does.Contain("'x' pode estar sendo usada"));
+    }
+
+    [TestCase("se (c) { x = 1; } senao { x = 2; }")]
+    [TestCase("se (c) { x = 1; } senao se (c) { x = 2; } senao { leia(x); }")]
+    [TestCase("{ x = 1; }")]
+    [TestCase("x = 1; se (c) { x = 2; }")]
+    [TestCase("x = 1; enquanto (c) { c = falso; }")]
+    public void DoesNotWarnWhenValueIsGuaranteed(string command)
+    {
+        var result = MiniCompiler.Compile($"seja c = verdadeiro; seja x; {command} escreva(x);");
+        Assert.That(result.Diagnostics, Is.Empty);
+    }
+
+    [Test]
+    public void WarnsInsideBranchThatDoesNotAssign()
+    {
+        var result = MiniCompiler.Compile(
+            "seja c = verdadeiro; seja x;\nse (c) { x = 1; }\nsenao { escreva(x); }");
+        Assert.That(result.Diagnostics.Single().Line, Is.EqualTo(3));
+    }
+
+    [Test]
+    public void InvalidExpressionDoesNotCauseCascadeErrors()
+    {
+        var result = MiniCompiler.Compile("seja x = 1 + \"a\"; escreva(x * 2, nao x); se (x) { }");
+        Assert.That(result.Diagnostics.Count, Is.EqualTo(1));
+    }
+
+    [Test]
+    public void TypeInferredInOneBranchIsRequiredInTheOther()
+    {
+        var error = MiniCompiler.Compile(
+            "seja c = verdadeiro; seja x;\nse (c) { x = 1; }\nsenao { x = \"a\"; }").Diagnostics.Single();
+        Assert.That(error.Line, Is.EqualTo(3));
+        Assert.That(error.Message, Does.Contain("Tipos incompatíveis"));
     }
 
     [Test]

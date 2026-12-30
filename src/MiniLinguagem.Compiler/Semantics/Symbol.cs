@@ -17,12 +17,10 @@ public sealed class Symbol(Token declaration, string uniqueName, bool isConstant
     public int ScopeLevel { get; } = scopeLevel;
     public int Line { get; } = declaration.Line;
     public DataType Type { get; private set; } = DataType.Unknown;
-    public bool HasValue { get; private set; }
 
-    /// <summary>Registra uma atribuição; o primeiro tipo conhecido passa a ser o da variável.</summary>
-    public void Assign(DataType type)
+    /// <summary>O primeiro tipo conhecido passa a ser o da variável e não muda depois.</summary>
+    public void InferType(DataType type)
     {
-        HasValue = true;
         if (Type == DataType.Unknown)
             Type = type;
     }

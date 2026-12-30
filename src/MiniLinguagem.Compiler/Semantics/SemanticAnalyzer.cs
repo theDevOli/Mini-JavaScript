@@ -14,6 +14,10 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
     private readonly DiagnosticBag _diagnostics;
     private readonly SymbolTable _symbols = new();
     private readonly Dictionary<Token, Symbol> _references = [];
+    private readonly List<Token> _undeclared = [];
+
+    /// <summary>Variáveis que com certeza já receberam valor no ponto atual do programa.</summary>
+    private HashSet<Symbol> _assigned = [];
 
     public SemanticAnalyzer(DiagnosticBag diagnostics)
     {
@@ -25,6 +29,7 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
         foreach (Statement statement in program.Statements)
             statement.Accept(this);
 
+        ReportUndeclared();
         return new SemanticModel(_symbols.All, _references);
     }
 
@@ -45,7 +50,7 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
         Symbol symbol = _symbols.Declare(name, statement.IsConstant);
         _references[name] = symbol;
         if (type is { } known)
-            symbol.Assign(known);
+            Assign(symbol, known);
     }
 
     public void VisitAssignment(AssignmentStatement statement)
@@ -61,11 +66,14 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
             return;
         }
 
-        symbol.Assign(type);
+        Assign(symbol, type);
     }
 
     public void VisitRead(ReadStatement statement)
-        => ResolveForWriting(statement.Name)?.Assign(DataType.Unknown);
+    {
+        if (ResolveForWriting(statement.Name) is { } symbol)
+            Assign(symbol, DataType.Unknown);
+    }
 
     public void VisitWrite(WriteStatement statement)
     {
@@ -76,14 +84,26 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
     public void VisitIf(IfStatement statement)
     {
         CheckCondition(statement.Condition, "se");
+        var assignedBefore = new HashSet<Symbol>(_assigned);
+
         statement.ThenBranch.Accept(this);
+        HashSet<Symbol> assignedInThen = _assigned;
+
+        _assigned = assignedBefore;
         statement.ElseBranch?.Accept(this);
+
+        // Só um dos ramos executa: o valor só é garantido se os dois o atribuírem.
+        _assigned.IntersectWith(assignedInThen);
     }
 
     public void VisitWhile(WhileStatement statement)
     {
         CheckCondition(statement.Condition, "enquanto");
+        var assignedBefore = new HashSet<Symbol>(_assigned);
         statement.Body.Accept(this);
+
+        // O corpo pode não executar nenhuma vez, então suas atribuições não são garantidas.
+        _assigned = assignedBefore;
     }
 
     public void VisitBlock(BlockStatement statement)
@@ -107,7 +127,7 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
         if (Resolve(expression.Name) is not { } symbol)
             return DataType.Unknown;
 
-        if (!symbol.HasValue)
+        if (!_assigned.Contains(symbol))
             Warn(expression.Name, $"'{symbol.Name}' pode estar sendo usada antes de receber um valor.");
 
         return symbol.Type;
@@ -199,16 +219,41 @@ public sealed class SemanticAnalyzer : IStatementVisitor, IExpressionVisitor<Dat
 
     // ----- Nomes -----
 
+    private void Assign(Symbol symbol, DataType type)
+    {
+        _assigned.Add(symbol);
+        symbol.InferType(type);
+    }
+
     private Symbol? Resolve(Token name)
     {
         if (_symbols.Find(name.Lexeme) is not { } symbol)
         {
-            Error(name, $"Variável não declarada: '{name.Lexeme}'.");
+            if (_symbols.FindLastDeclared(name.Lexeme) is { } outOfScope)
+                Error(name, $"Variável não declarada: '{name.Lexeme}'. "
+                    + $"A declaração da linha {outOfScope.Line} só vale dentro do bloco em que foi feita.");
+            else
+                _undeclared.Add(name);
             return null;
         }
 
         _references[name] = symbol;
         return symbol;
+    }
+
+    /// <summary>
+    /// Informa os nomes não declarados no fim da análise, quando já se sabe se existe
+    /// uma declaração mais abaixo no programa.
+    /// </summary>
+    private void ReportUndeclared()
+    {
+        foreach (Token name in _undeclared)
+        {
+            string message = $"Variável não declarada: '{name.Lexeme}'.";
+            if (_symbols.FindInCurrentScope(name.Lexeme) is { } later && later.Line > name.Line)
+                message += $" Ela só é declarada depois, na linha {later.Line}.";
+            Error(name, message);
+        }
     }
 
     private Symbol? ResolveForWriting(Token name)
