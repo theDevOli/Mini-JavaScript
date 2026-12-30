@@ -114,6 +114,10 @@ public class ParserTests
     [TestCase("for (i = 0; i < 3; i = i + 1) { x = 1; }", 1, "'for' não é um comando")]
     [TestCase("escreva(\"a\"", 1, "Faltou ')'")]
     [TestCase("+ 1;", 1, "Esperado um comando")]
+    [TestCase("seja se = 1;", 1, "'se' é uma palavra reservada")]
+    [TestCase("leia(enquanto);", 1, "'enquanto' é uma palavra reservada")]
+    [TestCase("se (x = 1) { }", 1, "Para comparar, use '=='")]
+    [TestCase("x = 10 +\nseja y = 2;", 1, "Esperada uma expressão depois de '+'")]
     public void ReportsSyntaxError(string source, int line, string message)
     {
         var errors = Parse(source).Errors;
@@ -126,6 +130,12 @@ public class ParserTests
     [TestCase("if (x) { x = 1; } y = 2;")]
     [TestCase("let x = 10; seja y = 1;")]
     [TestCase("seja x = 1\nseja y = 2;")]
+    [TestCase("seja se = 1; seja y = 2;")]
+    [TestCase("leia(senao); seja y = 2;")]
+    [TestCase("constante e = 1; seja y = 2;")]
+    [TestCase("constante X 5; seja y = 2;")]
+    [TestCase("enquanto (x = 1) { y = 2; } y = 3;")]
+    [TestCase("x = 10 *\nseja y = 2;")]
     public void OneMistakeProducesOneError(string source)
     {
         Assert.That(Parse(source).Errors, Has.Count.EqualTo(1));
@@ -145,6 +155,13 @@ public class ParserTests
         var (program, errors) = Parse("seja = 1;\nseja a = 1;\nseja b = ;\nleia();\nseja c = 2;");
         Assert.That(errors.Select(e => e.Line), Is.EqualTo(new[] { 1, 3, 4 }));
         Assert.That(program.Statements, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public void ConstantWithoutValueDoesNotHideErrorOnNextLine()
+    {
+        var errors = Parse("constante X\ny = ;").Errors;
+        Assert.That(errors.Select(e => e.Line), Is.EqualTo(new[] { 1, 2 }));
     }
 
     [TestCase("(")]
