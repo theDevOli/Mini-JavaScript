@@ -105,16 +105,22 @@ public sealed class Parser
         }
     }
 
-    private DeclarationStatement ParseDeclaration()
+    private DeclarationStatement? ParseDeclaration()
     {
         Token keyword = Advance();
-        Token name = Expect(TokenType.Identifier, $"Esperado o nome da variável depois de '{keyword.Lexeme}'");
+        Token name = ExpectName($"Esperado o nome da variável depois de '{keyword.Lexeme}'");
         Expression? initializer = null;
 
         if (Match(TokenType.Equal))
             initializer = ParseExpression();
         else if (keyword.Type == TokenType.Constante)
-            throw ErrorAt(name, $"A constante '{name.Lexeme}' precisa receber um valor na declaração.");
+        {
+            ReportAt(name, $"A constante '{name.Lexeme}' precisa receber um valor na declaração.");
+            // Se a linha acabou, o próximo token já é outro comando e não pode ser descartado.
+            if (Peek().Line == name.Line)
+                Synchronize(_current - 1);
+            return null;
+        }
 
         ExpectClosing(TokenType.Semicolon, "Faltou ';' no fim da declaração.");
         return new DeclarationStatement(keyword, name, initializer);
@@ -141,7 +147,7 @@ public sealed class Parser
     {
         Advance();
         Expect(TokenType.LeftParen, "Esperado '(' depois de 'leia'");
-        Token name = Expect(TokenType.Identifier, "Esperado o nome de uma variável em 'leia'");
+        Token name = ExpectName("Esperado o nome de uma variável em 'leia'");
         ExpectClosing(TokenType.RightParen, "Faltou ')' para fechar 'leia'.");
         ExpectClosing(TokenType.Semicolon, "Faltou ';' depois de 'leia(...)'.");
         return new ReadStatement(name);
@@ -200,6 +206,8 @@ public sealed class Parser
         {
             Expect(TokenType.LeftParen, $"Esperado '(' depois de '{command}'");
             Expression condition = ParseExpression();
+            if (Check(TokenType.Equal))
+                throw ErrorAt(Peek(), "'=' atribui um valor. Para comparar, use '=='.");
             ExpectClosing(TokenType.RightParen, $"Faltou ')' para fechar a condição de '{command}'.");
             return condition;
         }
@@ -322,6 +330,10 @@ public sealed class Parser
                 _nesting--;
                 return expression;
             default:
+                // Se a linha acabou, o erro está no fim dela, não no comando seguinte.
+                if (Peek().Line > Previous().Line)
+                    throw new SyntaxException($"Esperada uma expressão depois de '{Previous().Lexeme}'.",
+                        Previous().Line, Previous().EndColumn);
                 throw ErrorAt(Peek(), $"Esperada uma expressão, mas foi encontrado {Describe(Peek())}.");
         }
     }
@@ -332,6 +344,20 @@ public sealed class Parser
         => Check(type)
             ? Advance()
             : throw ErrorAt(Peek(), $"{message}, mas foi encontrado {Describe(Peek())}.");
+
+    /// <summary>
+    /// Exige um nome de variável. Uma palavra reservada no lugar dele é informada e
+    /// aceita como nome, para que a análise do comando continue.
+    /// </summary>
+    private Token ExpectName(string message)
+    {
+        if (!IsReservedWord(Peek().Type)
+            || PeekNext().Type is not (TokenType.Equal or TokenType.Semicolon or TokenType.RightParen))
+            return Expect(TokenType.Identifier, message);
+
+        ReportAt(Peek(), $"'{Peek().Lexeme}' é uma palavra reservada e não pode ser usada como nome.");
+        return Advance();
+    }
 
     /// <summary>
     /// Exige um símbolo de fechamento (';' ou ')'). Se ele claramente só foi esquecido,
@@ -359,6 +385,13 @@ public sealed class Parser
             or TokenType.Se or TokenType.Enquanto or TokenType.Leia or TokenType.Escreva
             or TokenType.LeftBrace or TokenType.EndOfFile;
 
+    private static bool IsReservedWord(TokenType type)
+        => type is TokenType.Seja or TokenType.Variavel or TokenType.Constante
+            or TokenType.Se or TokenType.Senao or TokenType.Enquanto
+            or TokenType.Leia or TokenType.Escreva
+            or TokenType.Verdadeiro or TokenType.Falso
+            or TokenType.E or TokenType.Ou or TokenType.Nao;
+
     private bool Match(TokenType type)
     {
         if (!Check(type))
@@ -379,6 +412,8 @@ public sealed class Parser
     }
 
     private Token Peek() => _tokens[_current];
+
+    private Token PeekNext() => _tokens[Math.Min(_current + 1, _tokens.Count - 1)];
 
     private Token Previous() => _tokens[Math.Max(0, _current - 1)];
 
